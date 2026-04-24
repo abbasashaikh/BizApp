@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>BizApp</title>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-light: #EEF2FF;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --bg: #F3F4F6;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --radius: 12px;
+      --shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 480px;
+      margin: 0 auto;
+      padding-bottom: 80px;
+      min-height: 100vh;
+    }
+    .header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(79,70,229,0.3);
+    }
+    .header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .offline-banner {
+      background: #FEF3C7;
+      color: #92400E;
+      text-align: center;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      border-bottom: 1px solid #FDE68A;
+    }
+    .offline-banner.show { display: block; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: white;
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.07);
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 9px 4px 6px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      gap: 3px;
+      border: none;
+      background: none;
+      transition: color 0.15s;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn svg { width: 22px; height: 22px; }
+    .page { display: none; padding: 14px 14px 0; }
+    .page.active { display: block; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .stat-card .s-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .stat-card .s-value { font-size: 26px; font-weight: 800; line-height: 1; }
+    .stat-card.c .s-value { color: var(--primary); }
+    .stat-card.w .s-value { color: var(--warning); }
+    .stat-card.s .s-value { color: var(--success); }
+    .stat-card.d .s-value { color: var(--danger); }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      margin-top: 4px;
+    }
+    .list-item {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 9px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      active: opacity 0.7;
+    }
+    .list-item:active { opacity: 0.75; }
+    .avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px;
+      flex-shrink: 0;
+    }
+    .li-info { flex: 1; min-width: 0; }
+    .li-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .li-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .li-meta { text-align: right; flex-shrink: 0; }
+    .li-amount { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-pending { background: #FEF3C7; color: #B45309; }
+    .b-completed { background: #D1FAE5; color: #047857; }
+    .b-cancelled { background: #FEE2E2; color: #B91C1C; }
+    .b-todo { background: #E0E7FF; color: #3730A3; }
+    .b-inprogress { background: #FEF3C7; color: #B45309; }
+    .b-done { background: #D1FAE5; color: #047857; }
+    .search-bar {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      width: 100%;
+      font-size: 14px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .search-bar:focus { border-color: var(--primary); }
+    .filter-tabs {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .filter-tabs::-webkit-scrollbar { display: none; }
+    .ftab {
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid var(--border);
+      background: white;
+      cursor: pointer;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+    .ftab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: white; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-wa { background: #25D366; color: white; }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 8px 12px; font-size: 12px; }
+    .fab {
+      position: fixed;
+      bottom: 86px;
+      right: calc(50% - 228px);
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 14px rgba(79,70,229,0.45);
+      cursor: pointer;
+      font-size: 26px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px 28px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      background: white;
+      color: var(--text);
+    }
+    .form-input:focus { border-color: var(--primary); }
+    .form-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .form-actions .btn { flex: 1; }
+    .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .empty {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--muted);
+    }
+    .empty .icon { font-size: 44px; margin-bottom: 10px; }
+    .empty p { font-size: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card p { font-size: 14px; line-height: 1.6; }
+    .card p + p { margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<div class="offline-banner" id="offlineBanner">⚠️ Offline — changes will sync when back online</div>
+
+<div class="header">
+  <h1 id="pageTitle">Dashboard</h1>
+</div>
+
+<!-- Pages -->
+<div id="page-dashboard" class="page active">
+  <div class="stat-grid" id="dashStats"></div>
+  <div class="section-title">Pending Orders</div>
+  <div id="recentOrders"></div>
+</div>
+
+<div id="page-customers" class="page">
+  <input class="search-bar" id="custSearch" placeholder="🔍  Search by name or phone..." oninput="searchCustomers(this.value)" />
+  <div id="custList"></div>
+</div>
+
+<div id="page-orders" class="page">
+  <div class="filter-tabs">
+    <button class="ftab active" onclick="filterOrders('all',this)">All</button>
+    <button class="ftab" onclick="filterOrders('Pending',this)">Pending</button>
+    <button class="ftab" onclick="filterOrders('Completed',this)">Completed</button>
+    <button class="ftab" onclick="filterOrders('Cancelled',this)">Cancelled</button>
+  </div>
+  <div id="orderList"></div>
+</div>
+
+<div id="page-tasks" class="page">
+  <div class="filter-tabs">
+    <button class="ftab active" onclick="filterTasks('all',this)">All</button>
+    <button class="ftab" onclick="filterTasks('Todo',this)">Todo</button>
+    <button class="ftab" onclick="filterTasks('InProgress',this)">In Progress</button>
+    <button class="ftab" onclick="filterTasks('Done',this)">Done</button>
+  </div>
+  <div id="taskList"></div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="openAdd()">+</button>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="goTo('dashboard',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+    Home
+  </button>
+  <button class="nav-btn" onclick="goTo('customers',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    Customers
+  </button>
+  <button class="nav-btn" onclick="goTo('orders',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    Orders
+  </button>
+  <button class="nav-btn" onclick="goTo('tasks',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+    Tasks
+  </button>
+</nav>
+
+<!-- Modal -->
+<div class="modal-overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let page = 'dashboard';
+let customers = [], orders = [], tasks = [];
+let editId = null;
+let offQ = JSON.parse(localStorage.getItem('_offQ') || '[]');
+
+// Offline
+window.addEventListener('online', () => { document.getElementById('offlineBanner').classList.remove('show'); syncQ(); });
+window.addEventListener('offline', () => document.getElementById('offlineBanner').classList.add('show'));
+if (!navigator.onLine) document.getElementById('offlineBanner').classList.add('show');
+
+async function syncQ() {
+  if (!offQ.length) return;
+  const q = [...offQ]; offQ = []; save_offQ();
+  for (const r of q) { try { await req(r.m, r.p, r.b); } catch(e){} }
+  loadPage();
+}
+
+function save_offQ() { localStorage.setItem('_offQ', JSON.stringify(offQ)); }
+
+async function req(method, path, body) {
+  try {
+    const r = await fetch(API + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!r.ok && r.status !== 204) throw new Error(r.status);
+    if (r.status === 204) return {};
+    return await r.json();
+  } catch(e) {
+    if (!navigator.onLine && method !== 'GET') {
+      offQ.push({ m: method, p: path, b: body }); save_offQ();
+      return body || {};
+    }
+    throw e;
+  }
+}
+
+// Nav
+function goTo(p, el) {
+  page = p;
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard: 'Dashboard', customers: 'Customers', orders: 'Orders', tasks: 'Tasks' };
+  document.getElementById('pageTitle').textContent = titles[p];
+  const fab = document.getElementById('fab');
+  fab.style.display = p !== 'dashboard' ? 'flex' : 'none';
+  loadPage();
+}
+
+function loadPage() {
+  if (page === 'dashboard') loadDash();
+  else if (page === 'customers') loadCusts();
+  else if (page === 'orders') loadOrders();
+  else if (page === 'tasks') loadTasks();
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────
+async function loadDash() {
+  try {
+    const d = await req('GET', '/dashboard');
+    document.getElementById('dashStats').innerHTML = `
+      <div class="stat-card c"><div class="s-label">Customers</div><div class="s-value">${d.totalCustomers}</div></div>
+      <div class="stat-card w"><div class="s-label">Pending Orders</div><div class="s-value">${d.pendingOrders}</div></div>
+      <div class="stat-card s"><div class="s-label">Revenue (₹)</div><div class="s-value">${fmt(d.totalRevenue)}</div></div>
+      <div class="stat-card d"><div class="s-label">Open Tasks</div><div class="s-value">${d.pendingTasks}</div></div>`;
+    const recent = await req('GET', '/orders?status=Pending');
+    const el = document.getElementById('recentOrders');
+    if (!recent.length) { el.innerHTML = '<div class="empty"><div class="icon">📋</div><p>No pending orders</p></div>'; return; }
+    el.innerHTML = recent.slice(0, 4).map(o => orderRow(o, false)).join('');
+  } catch(e) { document.getElementById('dashStats').innerHTML = '<p style="color:var(--muted);padding:12px;font-size:14px">Could not load. Check connection.</p>'; }
+}
+
+function fmt(n) { return n >= 1000 ? (n/1000).toFixed(1)+'k' : (n||0).toString(); }
+
+// ── CUSTOMERS ──────────────────────────────────────────────────────
+async function loadCusts() {
+  try { customers = await req('GET', '/customers'); renderCusts(customers); } catch(e){}
+}
+
+function renderCusts(list) {
+  const el = document.getElementById('custList');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="icon">👥</div><p>No customers yet. Tap + to add.</p></div>'; return; }
+  el.innerHTML = list.map(c => `
+    <div class="list-item" onclick="custDetail(${c.id})">
+      <div class="avatar">${c.name[0].toUpperCase()}</div>
+      <div class="li-info">
+        <div class="li-name">${esc(c.name)}</div>
+        <div class="li-sub">📞 ${c.phone}</div>
+      </div>
+    </div>`).join('');
+}
+
+function searchCustomers(q) {
+  renderCusts(customers.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || c.phone.includes(q)));
+}
+
+function custDetail(id) {
+  const c = customers.find(x => x.id === id); if (!c) return;
+  modal(`
+    <div class="modal-title">👤 ${esc(c.name)}</div>
+    <div class="card">
+      <p>📞 <strong>${c.phone}</strong></p>
+      ${c.address ? `<p>📍 ${esc(c.address)}</p>` : ''}
+    </div>
+    <div class="detail-actions">
+      <a href="https://wa.me/${c.phone.replace(/\D/g,'')}?text=Hello%20${encodeURIComponent(c.name)}" target="_blank" class="btn btn-wa btn-sm">💬 WhatsApp</a>
+      <button class="btn btn-outline btn-sm" onclick="custForm(${c.id})">✏️ Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="delCust(${c.id})">🗑️</button>
+    </div>`);
+}
+
+function openAdd() {
+  if (page === 'customers') custForm(null);
+  else if (page === 'orders') orderForm(null);
+  else if (page === 'tasks') taskForm(null);
+}
+
+function custForm(id) {
+  editId = id;
+  const c = id ? customers.find(x => x.id === id) : null;
+  modal(`
+    <div class="modal-title">${c ? 'Edit Customer' : '➕ New Customer'}</div>
+    <div class="form-group"><label class="form-label">Name *</label><input class="form-input" id="fn" placeholder="Full name" value="${c?.name||''}" /></div>
+    <div class="form-group"><label class="form-label">Phone *</label><input class="form-input" id="fp" type="tel" placeholder="Mobile number" value="${c?.phone||''}" /></div>
+    <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="fa" placeholder="Optional" value="${c?.address||''}" /></div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCust()">Save</button>
+    </div>`);
+}
+
+async function saveCust() {
+  const name = v('fn'), phone = v('fp'), address = v('fa');
+  if (!name || !phone) { alert('Name and phone required'); return; }
+  const data = { name, phone, address };
+  if (editId) await req('PUT', `/customers/${editId}`, data);
+  else await req('POST', '/customers', data);
+  closeModal(); loadCusts();
+}
+
+async function delCust(id) {
+  if (!confirm('Delete this customer?')) return;
+  await req('DELETE', `/customers/${id}`);
+  closeModal(); loadCusts();
+}
+
+// ── ORDERS ─────────────────────────────────────────────────────────
+async function loadOrders(status) {
+  try {
+    const path = status && status !== 'all' ? `/orders?status=${status}` : '/orders';
+    orders = await req('GET', path);
+    if (!customers.length) customers = await req('GET', '/customers');
+    renderOrders(orders);
+  } catch(e){}
+}
+
+function renderOrders(list) {
+  const el = document.getElementById('orderList');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="icon">📋</div><p>No orders found</p></div>'; return; }
+  el.innerHTML = list.map(o => orderRow(o, true)).join('');
+}
+
+function orderRow(o, click) {
+  const cust = o.customer?.name || customers.find(c => c.id === o.customerId)?.name || 'Walk-in';
+  const bc = { Pending:'b-pending', Completed:'b-completed', Cancelled:'b-cancelled' }[o.status]||'b-pending';
+  return `<div class="list-item" ${click ? `onclick="orderDetail(${o.id})"` : ''}>
+    <div class="avatar" style="background:#F3F4F6;color:#4B5563">📋</div>
+    <div class="li-info"><div class="li-name">${esc(o.description)}</div><div class="li-sub">${cust}</div></div>
+    <div class="li-meta"><div class="li-amount">₹${o.amount}</div><span class="badge ${bc}">${o.status}</span></div>
+  </div>`;
+}
+
+function filterOrders(s, el) {
+  document.querySelectorAll('#page-orders .ftab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  loadOrders(s);
+}
+
+function orderDetail(id) {
+  const o = orders.find(x => x.id === id); if (!o) return;
+  const cust = customers.find(c => c.id === o.customerId);
+  const bc = { Pending:'b-pending', Completed:'b-completed', Cancelled:'b-cancelled' }[o.status]||'b-pending';
+  const waMsg = encodeURIComponent(`Hello ${cust?.name||''}, your order *${o.description}* of ₹${o.amount} is ${o.status}.`);
+  modal(`
+    <div class="modal-title">📋 ${esc(o.description)}</div>
+    <div class="card">
+      <p>💰 Amount: <strong>₹${o.amount}</strong></p>
+      <p>Status: <span class="badge ${bc}">${o.status}</span></p>
+      ${cust ? `<p>👤 ${esc(cust.name)} · ${cust.phone}</p>` : ''}
+    </div>
+    <div class="detail-actions">
+      ${cust ? `<a href="https://wa.me/${cust.phone.replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="btn btn-wa btn-sm">💬 WhatsApp</a>` : ''}
+      <button class="btn btn-outline btn-sm" onclick="orderForm(${o.id})">✏️ Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="delOrder(${o.id})">🗑️</button>
+    </div>`);
+}
+
+function orderForm(id) {
+  editId = id;
+  const o = id ? orders.find(x => x.id === id) : null;
+  const opts = customers.map(c => `<option value="${c.id}" ${o?.customerId===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  modal(`
+    <div class="modal-title">${o ? 'Edit Order' : '➕ New Order'}</div>
+    <div class="form-group"><label class="form-label">Description *</label><input class="form-input" id="od" placeholder="What is this order?" value="${esc(o?.description||'')}" /></div>
+    <div class="form-group"><label class="form-label">Amount (₹) *</label><input class="form-input" id="oa" type="number" placeholder="0" value="${o?.amount||''}" /></div>
+    <div class="form-group"><label class="form-label">Customer</label>
+      <select class="form-input" id="oc"><option value="">Walk-in</option>${opts}</select></div>
+    <div class="form-group"><label class="form-label">Status</label>
+      <select class="form-input" id="os">
+        <option ${o?.status==='Pending'||!o?'selected':''}>Pending</option>
+        <option ${o?.status==='Completed'?'selected':''}>Completed</option>
+        <option ${o?.status==='Cancelled'?'selected':''}>Cancelled</option>
+      </select></div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveOrder()">Save</button>
+    </div>`);
+}
+
+async function saveOrder() {
+  const description = v('od'), amount = parseFloat(v('oa')), customerId = v('oc') || null, status = v('os');
+  if (!description || !amount) { alert('Description and amount required'); return; }
+  const data = { description, amount, customerId: customerId ? parseInt(customerId) : null, status };
+  if (editId) await req('PUT', `/orders/${editId}`, data);
+  else await req('POST', '/orders', data);
+  closeModal(); loadOrders();
+}
+
+async function delOrder(id) {
+  if (!confirm('Delete this order?')) return;
+  await req('DELETE', `/orders/${id}`);
+  closeModal(); loadOrders();
+}
+
+// ── TASKS ──────────────────────────────────────────────────────────
+async function loadTasks(status) {
+  try {
+    const path = status && status !== 'all' ? `/tasks?status=${status}` : '/tasks';
+    tasks = await req('GET', path);
+    renderTasks(tasks);
+  } catch(e){}
+}
+
+function renderTasks(list) {
+  const el = document.getElementById('taskList');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="icon">✅</div><p>No tasks found</p></div>'; return; }
+  el.innerHTML = list.map(t => {
+    const bc = { Todo:'b-todo', InProgress:'b-inprogress', Done:'b-done' }[t.status]||'b-todo';
+    const due = t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : '';
+    return `<div class="list-item" onclick="taskDetail(${t.id})">
+      <div class="avatar" style="background:#F3F4F6;color:#4B5563">${t.status==='Done'?'✅':'📌'}</div>
+      <div class="li-info"><div class="li-name">${esc(t.title)}</div><div class="li-sub">${due ? '📅 '+due : (t.notes||'')}</div></div>
+      <div class="li-meta"><span class="badge ${bc}">${t.status}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function filterTasks(s, el) {
+  document.querySelectorAll('#page-tasks .ftab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  loadTasks(s);
+}
+
+function taskDetail(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return;
+  const bc = { Todo:'b-todo', InProgress:'b-inprogress', Done:'b-done' }[t.status]||'b-todo';
+  modal(`
+    <div class="modal-title">📌 ${esc(t.title)}</div>
+    <div class="card">
+      <p>Status: <span class="badge ${bc}">${t.status}</span></p>
+      ${t.notes ? `<p>📝 ${esc(t.notes)}</p>` : ''}
+      ${t.dueDate ? `<p>📅 Due: ${new Date(t.dueDate).toLocaleDateString('en-IN')}</p>` : ''}
+    </div>
+    <div class="detail-actions">
+      ${t.status!=='Done' ? `<button class="btn btn-success btn-sm" onclick="doneTask(${t.id})">✅ Mark Done</button>` : ''}
+      <button class="btn btn-outline btn-sm" onclick="taskForm(${t.id})">✏️ Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="delTask(${t.id})">🗑️</button>
+    </div>`);
+}
+
+async function doneTask(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return;
+  await req('PUT', `/tasks/${id}`, { ...t, status: 'Done' });
+  closeModal(); loadTasks();
+}
+
+function taskForm(id) {
+  editId = id;
+  const t = id ? tasks.find(x => x.id === id) : null;
+  const dv = t?.dueDate ? t.dueDate.split('T')[0] : '';
+  modal(`
+    <div class="modal-title">${t ? 'Edit Task' : '➕ New Task'}</div>
+    <div class="form-group"><label class="form-label">Title *</label><input class="form-input" id="tt" placeholder="What needs to be done?" value="${esc(t?.title||'')}" /></div>
+    <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="tn" placeholder="Details (optional)" value="${esc(t?.notes||'')}" /></div>
+    <div class="form-group"><label class="form-label">Due Date</label><input class="form-input" id="td" type="date" value="${dv}" /></div>
+    <div class="form-group"><label class="form-label">Status</label>
+      <select class="form-input" id="ts">
+        <option ${t?.status==='Todo'||!t?'selected':''}>Todo</option>
+        <option ${t?.status==='InProgress'?'selected':''}>InProgress</option>
+        <option ${t?.status==='Done'?'selected':''}>Done</option>
+      </select></div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()">Save</button>
+    </div>`);
+}
+
+async function saveTask() {
+  const title = v('tt'), notes = v('tn'), dueDate = v('td')||null, status = v('ts');
+  if (!title) { alert('Title required'); return; }
+  const data = { title, notes, dueDate, status };
+  if (editId) await req('PUT', `/tasks/${editId}`, data);
+  else await req('POST', '/tasks', data);
+  closeModal(); loadTasks();
+}
+
+async function delTask(id) {
+  if (!confirm('Delete task?')) return;
+  await req('DELETE', `/tasks/${id}`);
+  closeModal(); loadTasks();
+}
+
+// ── Helpers ────────────────────────────────────────────────────────
+function modal(html) {
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('open');
+}
+function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// Init
+loadDash();
+</script>
+</body>
+</html>
